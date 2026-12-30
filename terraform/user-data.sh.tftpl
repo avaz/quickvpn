@@ -1,0 +1,32 @@
+#!/bin/bash
+set -euo pipefail
+
+export DEBIAN_FRONTEND=noninteractive
+apt-get -o DPkg::Lock::Timeout=300 update
+apt-get -o DPkg::Lock::Timeout=300 install -y wireguard iptables
+
+echo 'net.ipv4.ip_forward = 1' > /etc/sysctl.d/99-wireguard.conf
+sysctl -p /etc/sysctl.d/99-wireguard.conf
+
+umask 077
+wg genkey > /etc/wireguard/server.key
+wg pubkey < /etc/wireguard/server.key > /etc/wireguard/server.pub
+
+wan=$(ip -4 route show default | awk '{print $5; exit}')
+
+# MTU is explicit because EC2's 9001-byte jumbo frames would otherwise be inherited.
+cat > /etc/wireguard/wg0.conf <<EOF
+[Interface]
+PrivateKey = $(cat /etc/wireguard/server.key)
+Address = 10.8.0.1/24
+ListenPort = ${wireguard_port}
+MTU = 1420
+PostUp = iptables -t nat -A POSTROUTING -s 10.8.0.0/24 -o $wan -j MASQUERADE
+PostDown = iptables -t nat -D POSTROUTING -s 10.8.0.0/24 -o $wan -j MASQUERADE
+
+[Peer]
+PublicKey = ${client_public_key}
+AllowedIPs = 10.8.0.2/32
+EOF
+
+systemctl enable --now wg-quick@wg0

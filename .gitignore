@@ -1,0 +1,19 @@
+# Nix / direnv
+.direnv/
+result
+
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+*.tfvars
+
+# WireGuard keys and client configuration
+secrets/
+*.key
+*.conf
+
+# IDE
+.idea/
+*.iml
