@@ -81,3 +81,7 @@ Git ignores both of these:
 
 - `secrets/` contains your private key and client configuration. Anyone with these can use your VPN.
 - `terraform/terraform.tfstate` is how Terraform tracks what it created. Don't delete it while the server exists.
+
+## License
+
+[MIT](LICENSE)
